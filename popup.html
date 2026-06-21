@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Ransomware Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            width: 380px;
+            min-height: 500px;
+            font-family: Arial, sans-serif;
+            background: #F0F4F8;
+        }
+        .header {
+            background: #2E86AB;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 15px;
+            margin-bottom: 3px;
+        }
+        .header p {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+        .api-status {
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            background: white;
+            border-bottom: 1px solid #ECF0F1;
+            font-size: 11px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+        .dot.green { background: #27AE60; }
+        .dot.red { background: #E74C3C; }
+        .dot.orange { background: #F39C12; }
+        .section {
+            padding: 15px;
+            background: white;
+            margin: 10px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .section h3 {
+            font-size: 11px;
+            color: #7F8C8D;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .file-drop {
+            border: 2px dashed #2E86AB;
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: #F8FBFE;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .file-drop:hover {
+            background: #EBF5FB;
+        }
+        .file-drop .icon {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .file-drop p {
+            font-size: 11px;
+            color: #7F8C8D;
+            margin-top: 4px;
+        }
+        #fileInput { display: none; }
+        #selectedFile {
+            font-size: 11px;
+            color: #2C3E50;
+            margin-bottom: 8px;
+            min-height: 15px;
+            word-break: break-all;
+            padding: 4px 0;
+        }
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+        .btn-scan {
+            background: #2E86AB;
+        }
+        .btn-scan:hover {
+            background: #1a6a8a;
+        }
+        .btn-scan:disabled {
+            background: #BDC3C7;
+            cursor: not-allowed;
+        }
+        .result-box {
+            margin: 10px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result-box.ransomware {
+            background: #FDECEA;
+            border: 2px solid #E74C3C;
+        }
+        .result-box.safe {
+            background: #EAFAF1;
+            border: 2px solid #27AE60;
+        }
+        .result-box.error {
+            background: #FEF9E7;
+            border: 2px solid #F39C12;
+        }
+        .result-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .ransomware .result-title { color: #E74C3C; }
+        .safe .result-title { color: #27AE60; }
+        .error .result-title { color: #F39C12; }
+        .result-detail {
+            font-size: 11px;
+            color: #2C3E50;
+            line-height: 1.8;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .history-header h3 {
+            font-size: 11px;
+            color: #7F8C8D;
+            text-transform: uppercase;
+            margin: 0;
+        }
+        .clear-btn {
+            font-size: 10px;
+            color: #E74C3C;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+        .history-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #ECF0F1;
+            font-size: 11px;
+        }
+        .history-item:last-child {
+            border-bottom: none;
+        }
+        .h-filename {
+            font-weight: bold;
+            color: #2C3E50;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .h-status {
+            font-size: 10px;
+            margin-top: 2px;
+        }
+        .h-status.danger { color: #E74C3C; }
+        .h-status.safe { color: #27AE60; }
+        .h-time {
+            font-size: 10px;
+            color: #BDC3C7;
+        }
+        .no-history {
+            font-size: 11px;
+            color: #BDC3C7;
+            text-align: center;
+            padding: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔒 Ransomware Detector</h1>
+        <p>Random Forest ML | Accuracy: 99.65%</p>
+    </div>
+
+    <div class="api-status">
+        <div class="dot orange" id="statusDot"></div>
+        <span id="statusText">Checking API...</span>
+    </div>
+
+    <div class="section">
+        <h3>📂 Manual File Scan</h3>
+        <label for="fileInput" class="file-drop">
+            <span class="icon">📁</span>
+            <p>Click to select file</p>
+        </label>
+        <input type="file"
+               id="fileInput"
+               accept=".exe,.dll,.csv,.zip,.rar,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.msi,.bat,.vbs,.scr">
+        <div id="selectedFile">No file selected</div>
+        <button class="btn btn-scan"
+                id="scanBtn"
+                disabled>
+            🔍 Scan for Ransomware
+        </button>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <div class="result-title" id="resultTitle"></div>
+        <div class="result-detail" id="resultDetail"></div>
+    </div>
+
+    <div class="section">
+        <div class="history-header">
+            <h3>📋 Scan History</h3>
+            <button class="clear-btn" id="clearBtn">
+                Clear All
+            </button>
+        </div>
+        <div id="historyList">
+            <div class="no-history">No scans yet</div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
